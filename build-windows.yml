@@ -1,0 +1,37 @@
+name: Build WIND 3D (Windows .exe)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Récupérer les sources
+        uses: actions/checkout@v4
+
+      - name: Configurer CMake (Release x64)
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compiler wind3d.exe
+        run: cmake --build build --config Release --parallel
+
+      - name: Vérifier l'exécutable généré
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "build/Release/wind3d.exe")) {
+            Write-Error "wind3d.exe introuvable après la compilation."
+            exit 1
+          }
+          Get-Item "build/Release/wind3d.exe" | Select-Object Name, Length
+
+      - name: Publier wind3d.exe en téléchargement
+        uses: actions/upload-artifact@v4
+        with:
+          name: wind3d-windows-exe
+          path: build/Release/wind3d.exe
+          if-no-files-found: error
+          retention-days: 30
